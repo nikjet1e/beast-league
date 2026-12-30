@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Beast League hub</title>
-<meta name="claude:search" content="A homepage for a private Fantasy Premier League mini-league, in three tabs. Gameweek shows each week's winners on a podium by net score (points minus transfer hits), the gameweek in progress, and a pick-your-team panel the browser remembers. Analysis has a briefing, steadiest managers and a week-by-week feed. Table is a classic league table with a form guide. White, charcoal and teal. Also called an FPL league dashboard.">
+<meta name="claude:search" content="A homepage for a private Fantasy Premier League mini-league, in four tabs. Gameweek shows each week's winners on a podium by net score (points minus transfer hits), the gameweek in progress, and a pick-your-team panel the browser remembers. Analysis has a briefing, steadiest managers and a week-by-week feed. Table is a classic league table with a form guide. Winners lists every gameweek winner. White, charcoal and teal. Also called an FPL league dashboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -35,27 +35,25 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
 <main>
 
 <style>
-header{display:flex;gap:12px;align-items:center;padding-top:20px}
-.logo{width:56px;height:56px;flex:none;background:var(--soft);border:1px dashed var(--muted);border-radius:6px;color:var(--muted);font-size:11px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.logo{width:44px;height:44px;flex:none;background:var(--soft);border:1px dashed var(--muted);border-radius:6px;color:var(--muted);font-size:11px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .logo img{width:100%;height:100%;object-fit:contain}
 .logo.has{border:0;background:none}
-header h1{font-size:22px;font-weight:700;line-height:1.15}
-.tabs{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
-.tabs button{flex:1;border-color:transparent;background:none;color:var(--muted);font-weight:600}
+.topbar{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0 6px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.topbar .sub{font-size:12px}
+.tabs{display:flex;gap:4px;align-items:center}
+.tabs button{flex:1;min-width:0;border-color:transparent;background:none;color:var(--muted);font-weight:600;font-size:13px;padding:10px 2px}
 .tabs button[aria-selected="true"]{background:var(--teal);color:#fff}
 .panel{display:flex;flex-direction:column;gap:16px}
 </style>
-<header>
-  <div class="logo" id="logo">Logo</div>
-  <div>
-    <h1 id="league-name">Beast League</h1>
-    <p class="sub" id="updated"></p>
+<div class="topbar">
+  <div class="tabs" role="tablist" aria-label="Sections">
+    <div class="logo" id="logo">Logo</div>
+    <button type="button" role="tab" id="tab-week" data-tab="week" aria-controls="panel-week">Gameweek</button>
+    <button type="button" role="tab" id="tab-analysis" data-tab="analysis" aria-controls="panel-analysis">Analysis</button>
+    <button type="button" role="tab" id="tab-table" data-tab="table" aria-controls="panel-table">Table</button>
+    <button type="button" role="tab" id="tab-winners" data-tab="winners" aria-controls="panel-winners">Winners</button>
   </div>
-</header>
-<div class="tabs" role="tablist" aria-label="Sections">
-  <button type="button" role="tab" id="tab-week" data-tab="week" aria-controls="panel-week">Gameweek</button>
-  <button type="button" role="tab" id="tab-analysis" data-tab="analysis" aria-controls="panel-analysis">Analysis</button>
-  <button type="button" role="tab" id="tab-table" data-tab="table" aria-controls="panel-table">Table</button>
+  <p class="sub" id="updated"></p>
 </div>
 
 <style>
@@ -202,6 +200,26 @@ header h1{font-size:22px;font-weight:700;line-height:1.15}
   <div class="card tbl" id="league-table"></div>
   <div class="legend"><span><i class="sq top"></i>Top third that week</span><span><i class="sq"></i>Middle</span><span><i class="sq low"></i>Bottom third</span></div>
   <p class="sub" id="table-foot"></p>
+</section>
+
+<style>
+.wrow{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line)}
+.wrow:last-child{border-bottom:0}
+.w-gw{width:44px;flex:none;font-size:13px;font-weight:700;color:var(--muted)}
+.w-team{flex:1;min-width:0;font-size:14px;font-weight:600}
+.w-team small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.w-pts{flex:none;text-align:right;font-size:18px;font-weight:700;color:var(--teal)}
+.w-pts small{display:block;font-size:11px;font-weight:600}
+.tally{display:flex;flex-wrap:wrap;gap:6px}
+.tally .pill{font-size:12px;padding:3px 9px;background:var(--teal-bg);color:#0b5a54}
+</style>
+<section class="panel" id="panel-winners" role="tabpanel" aria-labelledby="tab-winners" hidden>
+  <div>
+    <h2>Gameweek winners</h2>
+    <p class="sub" id="winners-note"></p>
+  </div>
+  <div class="tally" id="tally"></div>
+  <div class="card tbl" id="winners-list"></div>
 </section>
 
 <p class="sub">Data from the official Fantasy Premier League game.</p>
@@ -374,14 +392,27 @@ function drawTable(){
   $('table-foot').textContent = 'Form covers the last five completed gameweeks, oldest first. GW is the net score for Gameweek ' + N + (LIVE ? ' so far' : '') + ', after transfer hits.';
 }
 
+// ---- Winners tab (completed gameweeks, latest first)
+function drawWinners(){
+  const rows = [h('div', {class: 'trow thead'}, h('div', {class: 'w-gw'}, 'GW'), h('div', {class: 'w-team'}, 'Winner'), h('div', {style: 'flex:none'}, 'Net pts'))], count = new Map();
+  for (let g = DONE - 1; g >= 0; g--) { const W = winners(g);
+    W.forEach(m => { count.set(m, (count.get(m) || 0) + 1);
+      rows.push(h('div', {class: 'wrow' + (mine() === m ? ' top3' : '')}, h('div', {class: 'w-gw num'}, 'GW' + (g + 1)),
+        h('div', {class: 'w-team'}, m.team, W.length > 1 ? [' ', h('span', {class: 'pill'}, 'Joint')] : null, h('small', null, m.name)),
+        h('div', {class: 'w-pts num'}, net(m, g), m.c[g] ? h('small', {class: 'neg'}, m.p[g] + ' \u2212 ' + m.c[g]) : null))); }); }
+  $('winners-list').replaceChildren(...rows);
+  $('tally').replaceChildren(...[...count].sort((a, b) => b[1] - a[1] || a[0].rank - b[0].rank).map(([m, n]) => h('span', {class: 'pill'}, m.team + ' \u00d7' + n)));
+  $('winners-note').textContent = 'Highest net score each week, after transfer hits.' + (LIVE ? ' Gameweek ' + LIVE + ' joins the list when it finishes.' : '');
+}
+
 function drawAll(){
-  $('league-name').textContent = D.league;
+  document.title = D.league + ' hub';
   const at = D.fetchedAt ? new Date(D.fetchedAt) : null;       // when the data was last pulled, shown in the viewer's own time zone
   $('updated').textContent = 'Last updated ' + (at && !isNaN(at) ? at.toLocaleString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true}) : D.updated) + '.';
-  drawWeek(); drawLive(); drawAnalysis(); drawTable();
+  drawWeek(); drawLive(); drawAnalysis(); drawTable(); drawWinners();
 }
 function showTab(t, push){
-  if (!['week', 'analysis', 'table'].includes(t)) t = 'week';
+  if (!['week', 'analysis', 'table', 'winners'].includes(t)) t = 'week';
   state.tab = t;
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
   document.querySelectorAll('.panel').forEach(p => { p.hidden = p.id !== 'panel-' + t; });
@@ -394,7 +425,7 @@ $('gw-prev').addEventListener('click', () => { state.gw--; drawWeek(); });
 $('gw-next').addEventListener('click', () => { state.gw++; drawWeek(); });
 $('week-more').addEventListener('click', () => { state.weekAll = !state.weekAll; drawWeek(); });
 $('feed-more').addEventListener('click', () => { state.feedAll = !state.feedAll; drawFeed(); });
-$('my-team').addEventListener('change', e => { state.team = e.target.value || null; store.set(state.team); drawWeek(); drawLive(); drawTable(); });
+$('my-team').addEventListener('change', e => { state.team = e.target.value || null; store.set(state.team); drawWeek(); drawLive(); drawTable(); drawWinners(); });
 
 // a logo.png placed beside the page replaces the placeholder square
 (function(){ const img = new Image(); img.alt = 'League logo'; img.onload = () => { $('logo').replaceChildren(img); $('logo').classList.add('has'); }; img.src = 'logo.png'; })();
