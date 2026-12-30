@@ -236,6 +236,28 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
 .tr .in{flex:1;min-width:0;font-weight:600}.tr .out{flex:1;min-width:0;color:var(--muted)}
 .tr .pill.in-p{background:var(--teal-bg);color:#0b5a54}.tr .pill.out-p{background:var(--red-bg);color:#8a1c13}
 [data-team]{cursor:pointer}
+.tbtns{display:flex;gap:8px;flex-wrap:wrap}
+.tbtns button{flex:1;min-width:140px;font-weight:600}
+button.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.chk{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:var(--teal);flex:none}
+.hrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.hrow:last-child{border-bottom:0}
+.hrow .hv{width:70px;flex:none;font-variant-numeric:tabular-nums}
+.hrow .hv.r{text-align:right}
+.hrow .hl{flex:1;text-align:center;font-size:12px;color:var(--muted)}
+.hrow .win{font-weight:700;color:var(--teal)}
+.hrow.hhead{font-size:12px;font-weight:700}
+.hrow.hhead .hv{width:42%;overflow-wrap:anywhere}
+details summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--teal);min-height:44px;display:flex;align-items:center}
+.cmplist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 12px}
+.cmplist .chk{font-size:13px;font-weight:400}
+.scroll{overflow-x:auto}
+table.cmp{border-collapse:collapse;font-size:13px;width:100%}
+table.cmp th,table.cmp td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.cmp th:first-child,table.cmp td:first-child{text-align:left;position:sticky;left:0;background:var(--card);color:var(--muted);font-weight:500}
+table.cmp thead th{font-size:12px;white-space:normal;min-width:74px;vertical-align:bottom}
+table.cmp .you{background:var(--teal-bg);font-weight:700}
 .w-rank{width:44px;flex:none;font-size:13px;color:var(--muted)}
 .w-gap{flex:1;min-width:0;font-size:13px;color:var(--muted)}
 </style>
@@ -244,9 +266,17 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
     <h2>Teams</h2>
     <select id="my-team" aria-label="Choose a team to view"></select>
     <p class="sub" id="mine-hint"></p>
-    <button type="button" id="set-mine" hidden></button>
+    <div class="tbtns"><button type="button" class="primary" id="go-mine" hidden>View my team</button><button type="button" id="set-mine" hidden></button></div>
+    <label class="chk" id="h2h-wrap" hidden><input type="checkbox" id="h2h"> Head to head with my team</label>
+  </div>
+  <div class="card" id="cmp-card" hidden>
+    <h3>Compare my team</h3>
+    <p class="sub" id="cmp-hint"></p>
+    <details id="cmp-details"><summary>Choose teams to compare</summary><div class="cmplist" id="cmp-list"></div></details>
+    <div class="scroll" id="cmp-scroll" hidden><table class="cmp" id="cmp-table"></table></div>
   </div>
   <div class="panel" id="team-body" hidden>
+    <div class="card" id="h2h-card" hidden><h3 id="h2h-title"></h3><div id="h2h-rows"></div><p class="sub" id="h2h-note"></p></div>
     <div class="card"><h3 id="mine-title"></h3><div class="tiles" id="mine-tiles"></div><p class="sub" id="mine-note"></p></div>
     <div class="card" id="squad-card"><h3 id="squad-title"></h3><div class="rows" id="squad"></div><p class="sub" id="squad-note"></p></div>
     <div class="card" id="tr-card"><h3 id="tr-title"></h3><div id="transfers" style="display:flex;flex-direction:column;gap:8px"></div></div>
@@ -277,11 +307,13 @@ const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th','st','nd','rd'
 const join = n => n.length < 3 ? n.join(' and ') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1];
 const names = list => join(list.map(m => m.team));
 const fmt = n => n.toLocaleString('en-GB');
+const cmpStore = { get(){ try { return JSON.parse(localStorage.getItem('beast-league-compare') || '[]').map(String).slice(0, 5); } catch (e) { return []; } },
+  set(v){ try { localStorage.setItem('beast-league-compare', JSON.stringify(v)); } catch (e) {} } };
 const store = { get(){ try { return localStorage.getItem(TEAM_KEY); } catch (e) { return null; } },
   set(v){ try { v ? localStorage.setItem(TEAM_KEY, v) : localStorage.removeItem(TEAM_KEY); } catch (e) {} } };
 
 let D, M, N, LIVE, DONE;                       // data, managers, gameweeks in data, live gameweek (0 if none), completed gameweeks
-const state = { tab: 'week', gw: null, weekAll: false, feedAll: false, team: store.get(), view: store.get() };
+const state = { tab: 'week', gw: null, weekAll: false, feedAll: false, team: store.get(), view: store.get(), h2h: false, cmp: cmpStore.get() };
 const net = (m, g) => m.p[g] - m.c[g];
 const weekPos = (m, g) => 1 + M.filter(o => net(o, g) > net(m, g)).length;
 const winners = g => { const top = Math.max(...M.map(m => net(m, g))); return M.filter(m => net(m, g) === top); };
@@ -301,7 +333,7 @@ function drawWeek(){
   sel.replaceChildren(...Array.from({length: DONE}, (_, i) => h('option', {value: DONE - 1 - i}, 'Gameweek ' + (DONE - i))));
   sel.value = g; $('gw-prev').disabled = g <= 0; $('gw-next').disabled = g >= DONE - 1;
   const W = winners(g);
-  $('podium-title').textContent = 'Gameweek ' + (g + 1) + (W.length > 1 ? ' joint winners' : ' winner');
+  $('podium-title').textContent = g === DONE - 1 ? 'Previous gameweek ' + (W.length > 1 ? 'joint winners' : 'winner') + ' (GW' + (g + 1) + ')' : 'Gameweek ' + (g + 1) + (W.length > 1 ? ' joint winners' : ' winner');
   // podium: the three best distinct net scores, each with every team on that score
   const scores = [...new Set(M.map(m => net(m, g)))].sort((a, b) => b - a).slice(0, 3);
   const col = (s, cls) => { if (s == null) return h('div', {class: 'col'});
@@ -340,6 +372,10 @@ function drawMine(){                               // the Teams tab: any team, f
   $('mine-hint').textContent = !m ? 'Pick any team to see its season, squad and transfers. Set your own team once and this browser remembers it.'
     : me ? 'This is your team. It is highlighted across the other tabs.' : mineTeam ? 'Your team is ' + mineTeam.team + '.' : 'No team is set as yours yet.';
   $('set-mine').hidden = !m; $('set-mine').textContent = me ? 'This is not my team' : 'Set as my team';
+  $('go-mine').hidden = !mineTeam || me;
+  const canH = !!m && !!mineTeam && !me; $('h2h-wrap').hidden = !canH; $('h2h').checked = state.h2h;
+  $('h2h-card').hidden = !(canH && state.h2h); if (canH && state.h2h) drawH2H(mineTeam, m, g);
+  drawCompare(g);
   $('team-body').hidden = !m; if (!m) return;
   const P = me ? 'Your' : m.team + (m.team.endsWith('s') ? '\u2019' : '\u2019s'), S = me ? 'You' : m.team;
   const tile = (v, lab) => h('div', null, h('b', {class: 'num'}, v), h('span', null, lab));
@@ -384,6 +420,44 @@ function drawMine(){                               // the Teams tab: any team, f
     rows.push(h('div', {class: 'wrow' + (won ? ' top3' : '')}, h('div', {class: 'w-gw num'}, 'GW' + (k + 1)), h('div', {class: 'w-rank num'}, ord(weekPos(m, k))),
       h('div', {class: 'w-gap num'}, won ? h('span', {class: 'pill lead', style: 'display:inline-block'}, 'Won') : (t2 - net(m, k)) + ' off'), h('div', {class: 'w-pts num'}, net(m, k), m.c[k] ? h('small', {class: 'neg'}, m.p[k] + ' \u2212 ' + m.c[k]) : null))); }
   $('my-weeks').replaceChildren(...rows);
+}
+// season numbers for one team up to gameweek index g
+function teamStats(o, g){ const n = g + 1, v = Array.from({length: n}, (_, k) => net(o, k));
+  return { pos: o.pos[g], total: o.cum[g], gw: v[g], avg: v.reduce((x, y) => x + y, 0) / n, wins: v.filter((_, k) => winners(k).includes(o)).length, best: Math.max(...v),
+    hits: o.c.slice(0, n).reduce((x, y) => x + y, 0), bench: o.b.slice(0, n).reduce((x, y) => x + y, 0) }; }
+function duel(a, b, g){ let w = 0, l = 0, d = 0; for (let k = 0; k <= g; k++) { const x = net(a, k) - net(b, k); x > 0 ? w++ : x < 0 ? l++ : d++; } return {w, l, d}; }
+function drawH2H(a, b, g){                           // a is the saved "my team", b the team being viewed
+  const A = teamStats(a, g), B = teamStats(b, g), rec = duel(a, b, g);
+  const row = (label, x, y, lowWins, f) => { f = f || (v => v); const aw = lowWins ? x < y : x > y, bw = lowWins ? y < x : y > x;
+    return h('div', {class: 'hrow'}, h('div', {class: 'hv' + (aw ? ' win' : '')}, f(x)), h('div', {class: 'hl'}, label), h('div', {class: 'hv r' + (bw ? ' win' : '')}, f(y))); };
+  $('h2h-title').textContent = 'Head to head';
+  $('h2h-rows').replaceChildren(h('div', {class: 'hrow hhead'}, h('div', {class: 'hv'}, a.team + ' (you)'), h('div', {class: 'hl'}), h('div', {class: 'hv r'}, b.team)),
+    row('League position', A.pos, B.pos, true, ord), row('Total points', A.total, B.total, false, fmt), row('Gameweek ' + (g + 1) + ' net', A.gw, B.gw),
+    row('Weekly average', A.avg, B.avg, false, v => v.toFixed(1)), row('Gameweek wins', A.wins, B.wins), row('Best week', A.best, B.best),
+    row('Lost to hits', A.hits, B.hits, true, v => v ? '\u2212' + v : '0'), row('Left on bench', A.bench, B.bench, true), row('Weeks outscoring the other', rec.w, rec.l));
+  let note = 'Across ' + (g + 1) + ' gameweeks you outscored ' + b.team + ' ' + rec.w + ' times and lost ' + rec.l + (rec.d ? ', with ' + rec.d + ' level' : '') + '. The gap is ' + Math.abs(A.total - B.total) + ' points' + (A.total === B.total ? '.' : A.total > B.total ? ' in your favour.' : ' in their favour.');
+  const sa = a.squad && a.squad.picks, sb = b.squad && b.squad.picks;
+  if (sa && sb && sa.length && sb.length) { const na = sa.map(p => p.n), nb = sb.map(p => p.n), both = na.filter(x => nb.includes(x)), oa = na.filter(x => !nb.includes(x)), ob = nb.filter(x => !na.includes(x));
+    note += ' Squads: ' + both.length + ' players in common.' + (oa.length ? ' Only you: ' + oa.join(', ') + '.' : '') + (ob.length ? ' Only them: ' + ob.join(', ') + '.' : ''); }
+  $('h2h-note').textContent = note;
+}
+function drawCompare(g){                             // my team against up to five others
+  const a = mine(), card = $('cmp-card'); card.hidden = !a; if (!a) return;
+  state.cmp = state.cmp.filter(id => M.some(m => String(m.id) === id && m !== a)).slice(0, 5);
+  const picked = state.cmp.map(id => M.find(m => String(m.id) === id)), full = picked.length >= 5;
+  $('cmp-hint').textContent = picked.length ? 'Your team against ' + picked.length + (picked.length === 1 ? ' other.' : ' others.') + ' Pick up to 5.' : 'Pick up to 5 teams to line up against yours.';
+  const list = $('cmp-list');                         // build the checklist once per "my team", then only update ticks, so focus is kept
+  if (list.dataset.me !== String(a.id) || list.children.length !== M.length - 1) { list.dataset.me = a.id;
+    list.replaceChildren(...M.filter(m => m !== a).sort((x, y) => x.team.localeCompare(y.team)).map(m => h('label', {class: 'chk'}, h('input', {type: 'checkbox', id: 'cmp-' + m.id, 'data-cmp': m.id}), m.team))); }
+  list.querySelectorAll('input').forEach(box => { const on = state.cmp.includes(box.dataset.cmp); box.checked = on; box.disabled = !on && full; });
+  $('cmp-scroll').hidden = !picked.length; if (!picked.length) return;
+  const cols = [a, ...picked], S = cols.map(o => teamStats(o, g)), td = (v, i) => h(i ? 'td' : 'td', i === 1 ? {class: 'you'} : null, v);
+  const line = (label, f) => h('tr', null, h('td', null, label), ...cols.map((o, i) => h('td', i ? null : {class: 'you'}, f(S[i], o, i))));
+  $('cmp-table').replaceChildren(h('thead', null, h('tr', null, h('th', null, ''), ...cols.map((o, i) => h('th', i ? null : {class: 'you'}, i ? o.team : o.team + ' (you)')))),
+    h('tbody', null, line('Position', s => ord(s.pos)), line('Total', s => fmt(s.total)), line('Gap to you', (s, o, i) => i ? (s.total - S[0].total > 0 ? '+' : '') + (s.total - S[0].total) : '\u2013'),
+      line('GW' + (g + 1) + ' net', s => s.gw), line('Weekly average', s => s.avg.toFixed(1)), line('Gameweek wins', s => s.wins), line('Best week', s => s.best),
+      line('Lost to hits', s => s.hits ? '\u2212' + s.hits : '0'), line('Left on bench', s => s.bench),
+      line('Weeks you beat them', (s, o, i) => { if (!i) return '\u2013'; const r = duel(a, o, g); return r.w + ' of ' + (g + 1); })));
 }
 // Template-written talking points for one team. Each point has several wordings; the choice is fixed per team and gameweek.
 function teamLines(m, g, me){
@@ -547,7 +621,7 @@ function showTab(t, push){
   if (!['week', 'analysis', 'table', 'winners', 'team'].includes(t)) t = 'week';
   state.tab = t;
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
-  document.querySelectorAll('.panel').forEach(p => { p.hidden = p.id !== 'panel-' + t; });
+  document.querySelectorAll('[role="tabpanel"]').forEach(p => { p.hidden = p.id !== 'panel-' + t; });
   if (push && location.hash !== '#' + t) { try { history.replaceState(null, '', '#' + t); } catch (e) { location.hash = t; } }
 }
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { showTab(b.dataset.tab, true); scrollTo(0, 0); }));
@@ -559,6 +633,9 @@ $('week-more').addEventListener('click', () => { state.weekAll = !state.weekAll;
 $('feed-more').addEventListener('click', () => { state.feedAll = !state.feedAll; drawFeed(); });
 $('my-team').addEventListener('change', e => { state.view = e.target.value || null; drawMine(); });
 $('set-mine').addEventListener('click', () => { const m = viewed(); state.team = m && m !== mine() ? String(m.id) : null; store.set(state.team); drawAll(); });
+$('go-mine').addEventListener('click', () => { state.view = state.team; drawMine(); });
+$('h2h').addEventListener('change', e => { state.h2h = e.target.checked; drawMine(); });
+$('cmp-list').addEventListener('change', e => { const id = e.target.dataset.cmp; if (!id) return; state.cmp = e.target.checked ? [...state.cmp, String(id)].slice(0, 5) : state.cmp.filter(x => x !== String(id)); cmpStore.set(state.cmp); drawCompare(DONE - 1); });
 // any team row elsewhere opens that team in the Teams tab
 function openTeam(el){ const row = el.closest && el.closest('[data-team]'); if (!row) return false; state.view = row.dataset.team; drawMine(); showTab('team', true); scrollTo(0, 0); return true; }
 document.querySelector('main').addEventListener('click', e => { openTeam(e.target); });
