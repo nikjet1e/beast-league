@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Beast League hub</title>
-<meta name="claude:search" content="A homepage for a private Fantasy Premier League mini-league, in five tabs. Gameweek shows each week's winners on a podium by net score (points minus transfer hits), and the gameweek in progress. Analysis has a briefing, steadiest managers and a week-by-week feed. Table is a classic league table with a form guide. Winners lists every gameweek winner. Teams shows any manager's season, squad, latest transfers and talking points. White, charcoal and teal. Also called an FPL league dashboard.">
+<meta name="claude:search" content="A homepage for a private Fantasy Premier League mini-league. Home shows the previous gameweek's award cards, top scores, season prize places and the gameweek in progress. Tabs cover every gameweek's awards and scores, analysis with storylines, a classic league table, a winners list, and a Teams view with squads, transfers and head-to-head comparisons. White, charcoal and teal. Also called an FPL league dashboard.">
 <link rel="icon" href="logo.png">
 <link rel="apple-touch-icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,7 +37,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
 <main>
 
 <style>
-.logo{width:38px;height:38px;flex:none;background:var(--soft);border:1px dashed var(--muted);border-radius:6px;color:var(--muted);font-size:11px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.logo{width:38px;height:38px;min-height:38px;flex:none;background:var(--soft);border:1px dashed var(--muted);border-radius:6px;color:var(--muted);font-size:11px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .logo img{width:100%;height:100%;object-fit:contain}
 .logo.has{border:0;background:none}
 .topbar{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0 6px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
@@ -49,7 +49,7 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
 </style>
 <div class="topbar">
   <div class="tabs" role="tablist" aria-label="Sections">
-    <div class="logo" id="logo">Logo</div>
+    <button type="button" class="logo" id="logo" data-tab="home" role="tab" aria-controls="panel-home" aria-label="Home">Logo</button>
     <button type="button" role="tab" id="tab-week" data-tab="week" aria-controls="panel-week">Gameweek</button>
     <button type="button" role="tab" id="tab-analysis" data-tab="analysis" aria-controls="panel-analysis">Analysis</button>
     <button type="button" role="tab" id="tab-table" data-tab="table" aria-controls="panel-table">Table</button>
@@ -62,6 +62,45 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
 <style>
 .gwbar{display:flex;gap:8px;align-items:center}
 .gwbar select{flex:1;min-width:0}
+.awards{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin-right:-14px;padding:2px 14px 4px 0}
+.aw{width:156px;flex:none;scroll-snap-align:start;border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.aw.win{border:2px solid #c9971c;padding:11px}
+.aw.win .ic{background:#fbf1d0;color:#8a6410}
+.ic{width:36px;height:36px;flex:none;border-radius:50%;background:var(--teal-bg);color:var(--teal);display:flex;align-items:center;justify-content:center}
+.ic.grey{background:var(--soft);color:var(--muted)}.ic.bad{background:var(--red-bg);color:var(--red)}
+.awl{font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
+.awv{font-size:32px;font-weight:700;line-height:1}
+.aw.win .awv{color:var(--teal)}.aw.bad .awv{color:var(--red)}
+.aww{font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.awn{font-size:11px;color:var(--muted);line-height:1.3}
+.awnav{display:flex;align-items:center;justify-content:center;gap:12px}
+.awnav button{min-height:36px;padding:4px 12px}
+.dots{display:flex;gap:6px}.dots span{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots span.on{background:var(--teal)}
+.halves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.season{background:var(--bg);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.season .linkbtn{align-self:flex-start;padding:6px 0;min-height:36px}
+.season .sub{font-size:12px}
+.pv2{flex:none;width:26px;font-weight:700}
+.tabs button.logo{flex:none;padding:0;font-size:11px;font-weight:400;cursor:pointer}
+.tabs button.logo[aria-selected="true"]{background:var(--soft);color:var(--muted);outline:2px solid var(--teal);outline-offset:1px}
+.tabs button.logo.has[aria-selected="true"]{background:none}
+.shead2{display:flex;align-items:center;gap:8px}.shead2 .ic{width:28px;height:28px;color:var(--ink)}
+.st1{font-size:13px;font-weight:700}.st2{font-size:11px;color:var(--muted)}
+.prow{display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 0}
+.pp{width:16px;flex:none;font-weight:700;color:var(--muted)}.pt{flex:1;min-width:0;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.pg{flex:none;text-align:right;font-size:12px;font-weight:700}.pv{flex:none;width:44px;text-align:right;font-weight:700}
+.board{background:var(--ink);color:#fff;border-radius:8px;padding:16px 12px;display:flex;flex-direction:column;gap:12px}
+.blabel{text-align:center;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#a7f3e6}
+.bmid{display:flex;align-items:center;gap:8px}
+.bmid.one{flex-direction:column;text-align:center}
+.bside{flex:1;min-width:0;text-align:center}
+.bteam{font-size:15px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.bmgr{font-size:12px;color:#cbd5e1}
+.bscore{flex:none;display:flex;align-items:center;gap:6px;font-size:40px;font-weight:700;line-height:1}
+.bscore i{font-style:normal;font-size:22px;color:#cbd5e1}
+.bscore .lose{color:#cbd5e1}
+.bpill{align-self:center;background:var(--teal);border-radius:99px;padding:4px 14px;font-size:12px;font-weight:700}
+#score-tiles span{line-height:1.3;display:block}
 .podium{display:flex;gap:8px;align-items:flex-end;padding:6px 0 0}
 .podium .col{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
 .podium .col.first{flex:1.25}
@@ -91,20 +130,40 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
 .livehead{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .livedot{font-size:11px;font-weight:700;color:#fff;background:var(--red);border-radius:99px;padding:2px 9px;white-space:nowrap}
 </style>
-<section class="panel" id="panel-week" role="tabpanel" aria-labelledby="tab-week">
+<section class="panel" id="panel-home" role="tabpanel" aria-labelledby="logo">
+  <div class="card">
+    <h2 id="h-aw-title"></h2>
+    <div class="awards" id="h-awards" tabindex="0" aria-label="Gameweek awards, swipe sideways"></div>
+    <div class="awnav"><button type="button" id="h-aw-prev" aria-label="Previous award">&larr;</button><div class="dots" id="h-aw-dots"></div><button type="button" id="h-aw-next" aria-label="Next award">&rarr;</button></div>
+    <div class="halves">
+      <div class="season">
+        <div class="shead2"><span class="ic grey" id="top-ic"></span><div><div class="st1">Top scores</div><div class="st2" id="top-sub"></div></div></div>
+        <div id="top-rows"></div>
+        <button type="button" class="linkbtn" id="top-more">See more</button>
+      </div>
+      <div class="season">
+        <div class="shead2"><span class="ic grey" id="season-ic"></span><div><div class="st1">Season prizes</div><div class="st2" id="season-sub"></div></div></div>
+        <div id="prize-rows"></div>
+        <p class="sub" id="prize-note"></p>
+      </div>
+    </div>
+  </div>
+  <div class="card" id="live-card" hidden>
+    <div class="livehead"><h2 id="live-title"></h2><span class="livedot">In progress</span></div>
+    <p class="sub">Scores so far, after transfer hits. This updates after each set of matches finishes.</p>
+    <div class="rows" id="live-rows"></div>
+  </div>
+</section>
+<section class="panel" id="panel-week" role="tabpanel" aria-labelledby="tab-week" hidden>
   <div class="card">
     <div class="gwbar">
       <button id="gw-prev" type="button" aria-label="Previous gameweek">&larr;</button>
       <select id="gw-select" aria-label="Gameweek"></select>
       <button id="gw-next" type="button" aria-label="Next gameweek">&rarr;</button>
     </div>
-    <h2 id="podium-title"></h2>
-    <div class="podium" id="podium"></div>
-  </div>
-  <div class="card" id="live-card" hidden>
-    <div class="livehead"><h2 id="live-title"></h2><span class="livedot">In progress</span></div>
-    <p class="sub">Scores so far, after transfer hits. This updates after each set of matches finishes.</p>
-    <div class="rows" id="live-rows"></div>
+    <h2 id="aw-title"></h2>
+    <div class="awards" id="awards" tabindex="0" aria-label="Gameweek awards, swipe sideways"></div>
+    <div class="awnav"><button type="button" id="aw-prev" aria-label="Previous award">&larr;</button><div class="dots" id="aw-dots"></div><button type="button" id="aw-next" aria-label="Next award">&rarr;</button></div>
   </div>
   <div class="card">
     <h2 id="rest-title"></h2>
@@ -231,6 +290,8 @@ button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(
 .srow .sn small{font-weight:400;color:var(--muted);font-size:12px}
 .srow .spt{flex:none;font-weight:700;min-width:28px;text-align:right}
 .srow.bench .sn,.srow.bench .spt{font-weight:400;color:var(--muted)}
+.srow .sval{width:54px;flex:none;text-align:right;font-size:13px;color:var(--muted)}
+.srow.shead,.srow.shead .sn,.srow.shead .spt,.srow.shead .sval{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
 .benchhead{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;padding:10px 0 2px}
 .tr{display:flex;align-items:center;gap:8px;font-size:13px}
 .tr .in{flex:1;min-width:0;font-weight:600}.tr .out{flex:1;min-width:0;color:var(--muted)}
@@ -268,13 +329,14 @@ table.cmp .you{background:var(--teal-bg);font-weight:700}
     <p class="sub" id="mine-hint"></p>
     <div class="tbtns"><button type="button" class="primary" id="go-mine" hidden>View my team</button><button type="button" id="set-mine" hidden></button></div>
     <label class="chk" id="h2h-wrap" hidden><input type="checkbox" id="h2h"> Head to head with my team</label>
+    <details id="cmp-details" hidden>
+      <summary id="cmp-summary">Compare my team with up to 5 others</summary>
+      <p class="sub" id="cmp-hint"></p>
+      <div class="cmplist" id="cmp-list"></div>
+      <div class="scroll" id="cmp-scroll" hidden><table class="cmp" id="cmp-table"></table></div>
+    </details>
   </div>
-  <div class="card" id="cmp-card" hidden>
-    <h3>Compare my team</h3>
-    <p class="sub" id="cmp-hint"></p>
-    <details id="cmp-details"><summary>Choose teams to compare</summary><div class="cmplist" id="cmp-list"></div></details>
-    <div class="scroll" id="cmp-scroll" hidden><table class="cmp" id="cmp-table"></table></div>
-  </div>
+
   <div class="panel" id="team-body" hidden>
     <div class="card" id="h2h-card" hidden><h3 id="h2h-title"></h3><div id="h2h-rows"></div><p class="sub" id="h2h-note"></p></div>
     <div class="card"><h3 id="mine-title"></h3><div class="tiles" id="mine-tiles"></div><p class="sub" id="mine-note"></p></div>
@@ -313,7 +375,7 @@ const store = { get(){ try { return localStorage.getItem(TEAM_KEY); } catch (e) 
   set(v){ try { v ? localStorage.setItem(TEAM_KEY, v) : localStorage.removeItem(TEAM_KEY); } catch (e) {} } };
 
 let D, M, N, LIVE, DONE;                       // data, managers, gameweeks in data, live gameweek (0 if none), completed gameweeks
-const state = { tab: 'week', gw: null, weekAll: false, feedAll: false, team: store.get(), view: store.get(), h2h: false, cmp: cmpStore.get() };
+const state = { tab: 'home', gw: null, weekAll: false, feedAll: false, team: store.get(), view: store.get(), h2h: false, cmp: cmpStore.get() };
 const net = (m, g) => m.p[g] - m.c[g];
 const weekPos = (m, g) => 1 + M.filter(o => net(o, g) > net(m, g)).length;
 const winners = g => { const top = Math.max(...M.map(m => net(m, g))); return M.filter(m => net(m, g) === top); };
@@ -332,22 +394,50 @@ function drawWeek(){
   const g = state.gw, sel = $('gw-select');
   sel.replaceChildren(...Array.from({length: DONE}, (_, i) => h('option', {value: DONE - 1 - i}, 'Gameweek ' + (DONE - i))));
   sel.value = g; $('gw-prev').disabled = g <= 0; $('gw-next').disabled = g >= DONE - 1;
-  const W = winners(g);
-  $('podium-title').textContent = g === DONE - 1 ? 'Previous gameweek ' + (W.length > 1 ? 'joint winners' : 'winner') + ' (GW' + (g + 1) + ')' : 'Gameweek ' + (g + 1) + (W.length > 1 ? ' joint winners' : ' winner');
-  // podium: the three best distinct net scores, each with every team on that score
-  const scores = [...new Set(M.map(m => net(m, g)))].sort((a, b) => b - a).slice(0, 3);
-  const col = (s, cls) => { if (s == null) return h('div', {class: 'col'});
-    const who = M.filter(m => net(m, g) === s), pos = weekPos(who[0], g);
-    const shown = who.slice(0, 3).map(m => h('div', null, m.team)); if (who.length > 3) shown.push(h('div', null, '+' + (who.length - 3) + ' more'));
-    const label = pos === 1 ? (who.length > 1 ? 'Joint winners' : 'Winner') : (who.length > 1 ? 'Joint ' : '') + ord(pos);
-    return h('div', {class: 'col ' + cls}, h('div', {class: 'names'}, shown), h('div', {class: 'block'}, h('div', {class: 'score num'}, s), h('div', {class: 'place'}, label))); };
-  $('podium').replaceChildren(col(scores[1], 'second'), col(scores[0], 'first'), col(scores[2], 'third'));
+  drawAwards('', g);
   // full ranking for the week
   const order = M.slice().sort((a, b) => net(b, g) - net(a, g) || b.p[g] - a.p[g] || a.rank - b.rank);
   $('rest-title').textContent = g === DONE - 1 ? 'Previous gameweek scores (GW' + (g + 1) + ')' : 'Gameweek ' + (g + 1) + ' scores';
   $('week-rows').replaceChildren(...order.slice(0, state.weekAll ? M.length : 8).map(m => weekRow(m, g)));
   $('week-more').textContent = state.weekAll ? 'Show fewer' : 'See all ' + M.length + ' managers';
   drawMine();
+}
+const ICONS = {trophy: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4', bolt: 'M13 2 4 14h7l-1 8 9-12h-7z', up: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+  bench: 'M4 11h16M5 11V7h14v4M4 15h16M6 15v4M18 15v4', rain: 'M7 15a4 4 0 0 1 .5-8 5 5 0 0 1 9.6 1.2A3.5 3.5 0 0 1 17 15zM8 19v2M12 18v3M16 19v2', medal: 'M8 3l4 6 4-6M12 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12z'};
+function svg(k){ const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+  for (const [a, v] of Object.entries({viewBox: '0 0 24 24', width: 20, height: 20, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true'})) s.setAttribute(a, v);
+  p.setAttribute('d', ICONS[k]); s.append(p); return s; }
+const icon = (k, cls) => h('span', {class: 'ic ' + (cls || '')}, svg(k));
+function drawAwards(pre, g){
+  // award cards for the week: winners first, tough week last
+  const W = winners(g), scores = [...new Set(M.map(m => net(m, g)))].sort((a, b) => b - a), s0 = scores[0], s1 = scores[1];
+  const who = l => l.length > 3 ? l.slice(0, 2).map(m => m.team).concat('+' + (l.length - 2) + ' more') : l.map(m => m.team), top = (f, list) => { const v = Math.max(...list.map(f)); return [list.filter(m => f(m) === v), v]; };
+  const cards = [{k: 'trophy', cls: 'win', label: W.length > 1 ? 'Gameweek winners' : 'Gameweek winner', val: s0, teams: W, note: W.length > 1 ? 'Joint winners' : s1 != null ? 'Won by ' + (s0 - s1) + (s0 - s1 === 1 ? ' point' : ' points') : ''}];
+  if (g > 0) {
+    const [im, iv] = top(m => weekPos(m, g - 1) - weekPos(m, g), M);
+    if (iv > 0) cards.push({k: 'bolt', label: 'Most improved', val: '+' + iv, teams: im, note: im.length === 1 ? ord(weekPos(im[0], g - 1)) + ' last week, ' + ord(weekPos(im[0], g)) + ' this week' : 'Weekly finish, against last week'});
+    const [cm, cv] = top(m => m.pos[g - 1] - m.pos[g], M);
+    if (cv > 0) cards.push({k: 'up', label: 'Biggest climber', val: '\u25b2' + cv, teams: cm, note: cm.length === 1 ? 'Up to ' + ord(cm[0].pos[g]) + ' in the league table' : 'Places gained in the league table'});
+  }
+  const [bm, bv] = top(m => m.b[g], M); cards.push({k: 'bench', cls: 'grey', label: 'Bench warmer', val: bv, teams: bm, note: 'Most points left on the bench'});
+  const low = scores[scores.length - 1]; cards.push({k: 'rain', cls: 'bad', label: 'Tough week', val: low, teams: M.filter(m => net(m, g) === low), note: 'Lowest net score of the week'});
+  $(pre + 'aw-title').textContent = g === DONE - 1 ? 'Previous gameweek awards (GW' + (g + 1) + ')' : 'Gameweek ' + (g + 1) + ' awards';
+  $(pre + 'awards').replaceChildren(...cards.map(c => h('div', {class: 'aw ' + (c.cls || '')}, icon(c.k, c.cls), h('div', {class: 'awl'}, c.label), h('div', {class: 'awv num'}, c.val),
+    h('div', {class: 'aww'}, who(c.teams).map(x => h('div', null, x))), c.note ? h('div', {class: 'awn'}, c.note) : null)));
+  $(pre + 'awards').scrollLeft = 0;
+  $(pre + 'aw-dots').replaceChildren(...cards.map((_, k) => h('span', k ? null : {class: 'on'})));
+}
+function drawHome(){                                 // landing page: the previous gameweek's awards, top scores and season prizes
+  const g = DONE - 1; drawAwards('h-', g);
+  const scores = [...new Set(M.map(m => net(m, g)))].sort((a, b) => b - a).slice(0, 4);
+  $('top-ic').replaceChildren(svg('trophy')); $('top-sub').textContent = 'Gameweek ' + DONE + ', net points';
+  $('top-rows').replaceChildren(...scores.map(s => { const l = M.filter(m => net(m, g) === s); return h('div', {class: 'prow'}, h('span', {class: 'pv2 num'}, s), h('span', {class: 'pt'}, l.length > 2 ? l[0].team + ' +' + (l.length - 1) : l.map(m => m.team).join(', '))); }));
+  // season prize places: the top four after the last completed gameweek, with the gap to first
+  const sg = DONE - 1, tbl4 = M.slice().sort((a, b) => a.pos[sg] - b.pos[sg] || a.rank - b.rank), lead = tbl4[0].cum[sg];
+  $('season-ic').replaceChildren(svg('medal')); $('season-sub').textContent = 'Top 4 win. Points behind 1st.';
+  $('prize-rows').replaceChildren(...tbl4.slice(0, 4).map(m => h('div', {class: 'prow', 'data-team': m.id, tabindex: 0, role: 'link'}, h('span', {class: 'pp num'}, m.pos[sg]), h('span', {class: 'pt'}, m.team),
+    h('span', {class: 'pg num'}, lead - m.cum[sg] ? '\u2212' + (lead - m.cum[sg]) : fmt(lead)))));
+  const fifth = tbl4[4]; $('prize-note').textContent = fifth ? fifth.team + (fifth.team.endsWith('s') ? ' are ' : ' is ') + ord(fifth.pos[sg]) + ', ' + (tbl4[3].cum[sg] - fifth.cum[sg]) + ' off 4th.' : '';
 }
 function weekRow(m, g){
   const chip = m.chips[g + 1];
@@ -390,11 +480,12 @@ function drawMine(){                               // the Teams tab: any team, f
   const sq = m.squad && m.squad.picks && m.squad.picks.length ? m.squad : null; $('squad-card').hidden = !sq;
   if (sq) { const row = (p, bench) => h('div', {class: 'srow' + (bench ? ' bench' : '')}, h('div', {class: 'sp'}, p.t),
       h('div', {class: 'sn'}, p.n, p.cap ? [' ', h('span', {class: 'pill lead', style: 'display:inline-block'}, p.x > 2 ? 'Triple captain' : 'Captain')] : p.vice ? [' ', h('span', {class: 'pill'}, 'Vice')] : null, ' ', h('small', null, p.c)),
-      h('div', {class: 'spt num'}, p.x ? p.p * p.x : p.p));
+      p.v != null ? h('div', {class: 'sval num'}, '\u00a3' + p.v.toFixed(1) + 'm') : null, h('div', {class: 'spt num'}, p.x ? p.p * p.x : p.p));
     const xi = sq.picks.filter(p => !p.b), bench = sq.picks.filter(p => p.b);
     $('squad-title').textContent = 'Squad, Gameweek ' + sq.gw + (sq.gw === LIVE ? ' (in progress)' : '');
-    $('squad').replaceChildren(...xi.map(p => row(p, false)), bench.length ? h('div', {class: 'benchhead'}, 'Bench') : null, ...bench.map(p => row(p, !p.x)));
-    $('squad-note').textContent = 'Points shown include the captain\u2019s multiplier. Bench points only count when a player is subbed in or the Bench Boost is played.'; }
+    $('squad').replaceChildren(h('div', {class: 'srow shead'}, h('div', {class: 'sp'}, 'Pos'), h('div', {class: 'sn'}, 'Player'), sq.picks.some(p => p.v != null) ? h('div', {class: 'sval'}, 'Value') : null, h('div', {class: 'spt'}, 'Pts')), ...xi.map(p => row(p, false)), bench.length ? h('div', {class: 'benchhead'}, 'Bench') : null, ...bench.map(p => row(p, !p.x)));
+    const worth = sq.picks.every(p => p.v != null) ? sq.picks.reduce((x, p) => x + p.v, 0) : null;
+    $('squad-note').textContent = (worth != null ? 'Squad value \u00a3' + worth.toFixed(1) + 'm at current prices. ' : '') + 'Points shown include the captain\u2019s multiplier. Bench points only count when a player is subbed in or the Bench Boost is played.'; }
   const tr = m.tr; $('tr-card').hidden = !tr;
   if (tr) { $('tr-title').textContent = tr.moves && tr.moves.length ? 'Latest transfers (Gameweek ' + tr.gw + ')' : 'Latest transfers';
     $('transfers').replaceChildren(...(tr.moves && tr.moves.length ? tr.moves.map(x => h('div', {class: 'tr'}, h('span', {class: 'pill in-p'}, 'In'), h('div', {class: 'in'}, x.i, ' ', h('small', {class: 'sub'}, x.ic)), h('span', {class: 'pill out-p'}, 'Out'), h('div', {class: 'out'}, x.o, ' ', h('small', null, x.oc))))
@@ -442,9 +533,10 @@ function drawH2H(a, b, g){                           // a is the saved "my team"
   $('h2h-note').textContent = note;
 }
 function drawCompare(g){                             // my team against up to five others
-  const a = mine(), card = $('cmp-card'); card.hidden = !a; if (!a) return;
+  const a = mine(), card = $('cmp-details'); card.hidden = !a; if (!a) return;
   state.cmp = state.cmp.filter(id => M.some(m => String(m.id) === id && m !== a)).slice(0, 5);
   const picked = state.cmp.map(id => M.find(m => String(m.id) === id)), full = picked.length >= 5;
+  $('cmp-summary').textContent = picked.length ? 'Compare my team (' + picked.length + ' selected)' : 'Compare my team with up to 5 others';
   $('cmp-hint').textContent = picked.length ? 'Your team against ' + picked.length + (picked.length === 1 ? ' other.' : ' others.') + ' Pick up to 5.' : 'Pick up to 5 teams to line up against yours.';
   const list = $('cmp-list');                         // build the checklist once per "my team", then only update ticks, so focus is kept
   if (list.dataset.me !== String(a.id) || list.children.length !== M.length - 1) { list.dataset.me = a.id;
@@ -615,10 +707,10 @@ function drawAll(){
   document.title = D.league + ' hub';
   const at = D.fetchedAt ? new Date(D.fetchedAt) : null;       // when the data was last pulled, shown in the viewer's own time zone
   $('updated').textContent = 'Last updated ' + (at && !isNaN(at) ? at.toLocaleString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true}) : D.updated) + '.';
-  drawWeek(); drawLive(); drawAnalysis(); drawTable(); drawWinners();
+  drawHome(); drawWeek(); drawLive(); drawAnalysis(); drawTable(); drawWinners();
 }
 function showTab(t, push){
-  if (!['week', 'analysis', 'table', 'winners', 'team'].includes(t)) t = 'week';
+  if (!['home', 'week', 'analysis', 'table', 'winners', 'team'].includes(t)) t = 'home';
   state.tab = t;
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
   document.querySelectorAll('[role="tabpanel"]').forEach(p => { p.hidden = p.id !== 'panel-' + t; });
@@ -626,6 +718,11 @@ function showTab(t, push){
 }
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { showTab(b.dataset.tab, true); scrollTo(0, 0); }));
 addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+for (const pre of ['', 'h-']) { const box = $(pre + 'awards'), step = () => (box.firstElementChild ? box.firstElementChild.getBoundingClientRect().width + 8 : 164);
+  box.addEventListener('scroll', () => { const end = box.scrollLeft + box.clientWidth >= box.scrollWidth - 4, dots = $(pre + 'aw-dots').children, i = end ? dots.length - 1 : Math.round(box.scrollLeft / step()); [...dots].forEach((d, k) => d.classList.toggle('on', k === i)); });
+  $(pre + 'aw-prev').addEventListener('click', () => box.scrollBy({left: -step(), behavior: 'smooth'}));
+  $(pre + 'aw-next').addEventListener('click', () => box.scrollBy({left: step(), behavior: 'smooth'})); }
+$('top-more').addEventListener('click', () => { state.gw = DONE - 1; drawWeek(); showTab('week', true); scrollTo(0, 0); });
 $('gw-select').addEventListener('change', e => { state.gw = +e.target.value; drawWeek(); });
 $('gw-prev').addEventListener('click', () => { state.gw--; drawWeek(); });
 $('gw-next').addEventListener('click', () => { state.gw++; drawWeek(); });
@@ -657,7 +754,7 @@ async function refresh(){                        // newer data beside the page, 
 async function start(saved){
   setData(JSON.parse($('league-data').textContent));     // snapshot kept in the page
   if (saved && saved.gw != null && saved.gw < DONE) state.gw = saved.gw;
-  drawAll(); showTab(location.hash.slice(1) || (saved && saved.tab) || 'week');
+  drawAll(); showTab(location.hash.slice(1) || (saved && saved.tab) || 'home');
   if (await refresh()) setInterval(refresh, 60000);       // keep an open page current while matches are on
 }
 window.claude?.hot?.snapshot?.(() => ({tab: state.tab, gw: state.gw}));
